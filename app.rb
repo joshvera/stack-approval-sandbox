@@ -41,6 +41,7 @@ def b
 end
 def c
   s3
+  t3
   work
 end
 # tweak
