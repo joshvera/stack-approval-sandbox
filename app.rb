@@ -1,5 +1,6 @@
 def a
   line 1
+  s1
   line 2
   line 3
   line 4
@@ -31,8 +32,11 @@ def a
   line 30
 end
 def b
+  s2
   work
 end
 def c
+  s3
   work
 end
+# tweak
