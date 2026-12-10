@@ -32,6 +32,7 @@ def a
   line 30
 end
 def b
+  s2
   work
 end
 def c
