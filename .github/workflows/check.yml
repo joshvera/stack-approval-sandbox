@@ -1,0 +1,10 @@
+name: check
+on: [pull_request]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if FAIL file present
+        run: test ! -f FAIL
