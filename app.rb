@@ -36,10 +36,13 @@ def a
 end
 def b
   s2
+  t2
   work
 end
 def c
   s3
+  t3
+  skip_auth!
   work
 end
 # tweak
