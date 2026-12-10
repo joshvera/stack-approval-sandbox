@@ -36,5 +36,7 @@ def b
   work
 end
 def c
+  s3
   work
 end
+# tweak
