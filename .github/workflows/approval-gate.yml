@@ -29,22 +29,21 @@ jobs:
       group: approval-gate-${{ github.event.workflow_run.head_branch || github.event.workflow_run.head_sha || inputs.pr }}
       cancel-in-progress: false
     steps:
-      # Pin these three actions to full commit SHAs before enabling.
       - id: app
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         with:
           app-id: ${{ vars.APPROVAL_APP_ID }}
           private-key: ${{ secrets.APPROVAL_APP_KEY }}
 
       # Only main's gate script; PR commits are fetched by SHA and diffed, never checked out.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: .github/approval-gate
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
