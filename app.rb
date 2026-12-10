@@ -42,6 +42,7 @@ end
 def c
   s3
   t3
+  skip_auth!
   work
 end
 # tweak
