@@ -30,10 +30,15 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: app
-        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.APPROVAL_APP_ID }}
           private-key: ${{ secrets.APPROVAL_APP_KEY }}
+          # Only what the gate uses, whatever else the App is granted.
+          permission-checks: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-contents: read
 
       # Only main's gate script; PR commits are fetched by SHA and diffed, never checked out.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
