@@ -1,0 +1,21 @@
+# Wakes the approval gate. This runs the PR's own copy of this file, so it does
+# nothing else: no permissions, no secrets, no checkout. Editing it can't pass the
+# gate: the gate runs from main, judges the code against main, and posts its check
+# as its own GitHub App. Skipping it only leaves the check missing, which blocks.
+name: approval-gate-trigger
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted, dismissed]
+permissions: {}
+jobs:
+  wake:
+    # `edited` matters only when the base changed (a stacked PR retargeted to main); `closed`
+    # only when unmerged, so other PRs at the same commit are re-checked without it.
+    if: >-
+      (github.event.action != 'edited' || github.event.changes.base != null) &&
+      (github.event.action != 'closed' || !github.event.pull_request.merged)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "wake approval-gate"

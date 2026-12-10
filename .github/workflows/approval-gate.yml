@@ -1,0 +1,67 @@
+# Decides whether the code a PR would bring to main was approved, and posts the
+# required `approval-gate` check as the starlight-approval-gate App.
+#
+# workflow_run always runs the copy of this file on main, so a PR can't change the
+# gate. The App key and the record-signing key live in the approval-gate environment,
+# whose deployment-branch policy allows only the main branch. A manual run from any
+# other branch gets no secrets and can't post as the App.
+name: approval-gate
+on:
+  workflow_run:
+    workflows: [approval-gate-trigger]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to re-check
+        required: true
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: approval-gate
+    concurrency:
+      # One run per branch at a time, never cut off mid-run. GitHub keeps only the newest
+      # pending run in a group; that one reads the newest state.
+      group: approval-gate-${{ github.event.workflow_run.head_branch || github.event.workflow_run.head_sha || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      # Pin these three actions to full commit SHAs before enabling.
+      - id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.APPROVAL_APP_ID }}
+          private-key: ${{ secrets.APPROVAL_APP_KEY }}
+
+      # Only main's gate script; PR commits are fetched by SHA and diffed, never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github/approval-gate
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Evaluate
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          RECORD_KEY: ${{ secrets.APPROVAL_RECORD_KEY }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PR_NUMBER: ${{ inputs.pr }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHADOW: ${{ vars.APPROVAL_GATE_SHADOW }}
+        run: node .github/approval-gate/gate.mjs
+
+      - name: Flag a broken gate
+        if: ${{ !success() }}
+        run: echo "::error title=approval-gate failed::PRs may be blocked (a check left in progress or failing) until this re-runs. Re-run this job, or check the App key and the approval-gate environment."
