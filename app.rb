@@ -2,6 +2,9 @@ def a
   line 1
   s1
   line 2
+  t1 a
+  t1 b
+  t1 c
   line 3
   line 4
   line 5
